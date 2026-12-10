@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wishes for Ms. Hương</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      --font-serif: Georgia, 'Times New Roman', serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      background: radial-gradient(ellipse at 50% 0%, #243263 0%, #101935 52%, #070b17 100%);
+      color: #f8fafc;
+    }
+
+    /* Ambient starry sky canvas */
+    #ambientCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Subtle widescreen dedication header */
+    .dedication-header {
+      position: fixed;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      pointer-events: none;
+      text-align: center;
+      padding: 12px 32px 14px;
+      border-radius: 999px;
+      background: rgba(10, 16, 36, 0.48);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(253, 224, 71, 0.25);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.32), 0 0 28px rgba(253, 224, 71, 0.08);
+      max-width: calc(100vw - 32px);
+    }
+
+    .dedication-title {
+      font-family: var(--font-serif);
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #fef08a 0%, #ffffff 50%, #fbcfe8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Falling wall stage */
+    #wishStage {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      z-index: 10;
+    }
+
+    /* Wish Card (landscape-proportioned) */
+    .wish-card {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 260px;
+      padding: 15px 18px 14px;
+      border-radius: 16px;
+      cursor: pointer;
+      will-change: transform, opacity;
+      transition: box-shadow 0.25s ease, filter 0.25s ease;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+
+    @media (max-width: 640px) {
+      .wish-card {
+        width: 205px;
+        padding: 12px 14px 11px;
+        border-radius: 14px;
+      }
+      .dedication-header {
+        top: 14px;
+        padding: 9px 20px 10px;
+      }
+    }
+
+    .wish-card::before {
+      content: '';
+      position: absolute;
+      top: -6px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 30px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.6);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+    }
+
+    .wish-card:hover {
+      z-index: 40 !important;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.38), 0 0 0 2px rgba(255, 255, 255, 0.8);
+      filter: brightness(1.04);
+    }
+
+    /* Pastel paper palettes */
+    .card-gold {
+      background: linear-gradient(145deg, rgba(254, 249, 195, 0.94), rgba(253, 230, 138, 0.89));
+      color: #451a03;
+    }
+
+    .card-rose {
+      background: linear-gradient(145deg, rgba(255, 228, 230, 0.95), rgba(254, 205, 211, 0.89));
+      color: #4c0519;
+    }
+
+    .card-mint {
+      background: linear-gradient(145deg, rgba(209, 250, 229, 0.94), rgba(167, 243, 208, 0.89));
+      color: #064e3b;
+    }
+
+    .card-lavender {
+      background: linear-gradient(145deg, rgba(237, 233, 254, 0.95), rgba(221, 214, 254, 0.89));
+      color: #2e1065;
+    }
+
+    .card-sky {
+      background: linear-gradient(145deg, rgba(224, 242, 254, 0.95), rgba(186, 230, 253, 0.89));
+      color: #0c4a6e;
+    }
+
+    .card-cream {
+      background: linear-gradient(145deg, rgba(255, 251, 235, 0.96), rgba(254, 243, 199, 0.91));
+      color: #431407;
+    }
+
+    .wish-text {
+      line-height: 1.48;
+      font-size: 0.9rem;
+      font-weight: 500;
+      word-break: break-word;
+    }
+
+    /* Clean read-only detail modal */
+    .modal-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .modal-panel {
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-backdrop.open .modal-panel {
+      transform: translateY(0) scale(1);
+    }
+  </style>
+</head>
+<body>
+  <!-- Ambient twinkling stars canvas -->
+  <canvas id="ambientCanvas" aria-hidden="true"></canvas>
+
+  <!-- Dedication Header -->
+  <header class="dedication-header">
+    <p class="text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-amber-200/90 font-semibold mb-0.5">
+      ✨ With Love &amp; Gratitude ✨
+    </p>
+    <h1 class="dedication-title text-xl sm:text-3xl font-bold leading-tight whitespace-nowrap">
+      Wishes for Ms. Hương
+    </h1>
+    <p class="text-[11px] sm:text-xs text-slate-200/80 mt-0.5">
+      Thank you for lighting our path with kindness and wisdom
+    </p>
+  </header>
+
+  <!-- Falling Wishes Stage -->
+  <main id="wishStage" aria-label="Wall of falling wishes for Ms. Hương"></main>
+
+  <!-- Read-only Wish Detail Modal -->
+  <div id="detailModal" class="modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="detailAuthor">
+    <div id="detailCardSurface" class="modal-panel w-full max-w-md rounded-3xl p-7 shadow-2xl border border-white/50 relative card-gold">
+      <button type="button" id="closeDetailBtn" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/10 hover:bg-black/20 flex items-center justify-center text-sm font-bold transition" aria-label="Close">
+        ✕
+      </button>
+      <div class="text-3xl mb-3" id="detailIcon">✨</div>
+      <p id="detailText" class="text-base sm:text-lg font-medium leading-relaxed mb-5 whitespace-pre-wrap break-words"></p>
+      <div class="pt-3 border-t border-black/10 flex items-center justify-between">
+        <span id="detailAuthor" class="text-sm font-bold"></span>
+        <span class="text-xs opacity-70">For Ms. Hương</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const WISHES = [
+        { id: 'w1', text: 'Dear Ms. Hương, thank you for your endless patience, warmth, and belief in us. Wishing you good health and bright days ahead!', author: 'With Gratitude', color: 'card-gold', icon: '✨' },
+        { id: 'w2', text: 'You have made every lesson memorable and inspiring. May your life always be filled with joy, peace, and laughter, Ms. Hương!', author: 'Your Grateful Student', color: 'card-rose', icon: '🌸' },
+        { id: 'w3', text: 'Thank you for teaching not just with knowledge, but with a truly kind heart. Wishing you endless happiness and success!', author: 'Always Thankful', color: 'card-cream', icon: '💛' },
+        { id: 'w4', text: 'Ms. Hương, your smile brightens every classroom you walk into. May every day bring you new reasons to smile back.', author: 'Warmest Wishes', color: 'card-mint', icon: '🍀' },
+        { id: 'w5', text: 'Thank you for guiding us gently whenever we felt lost. We are so lucky to have you as our teacher, Ms. Hương!', author: 'Your Students', color: 'card-sky', icon: '🦋' },
+        { id: 'w6', text: 'Wishing you a year full of peaceful mornings, fulfilling moments, and dreams coming true, dear Ms. Hương.', author: 'With Respect', color: 'card-lavender', icon: '🌙' },
+        { id: 'w7', text: 'A great teacher takes a hand, opens a mind, and touches a heart — and you do all three effortlessly. Thank you, Ms. Hương!', author: 'Forever Grateful', color: 'card-gold', icon: '🌟' },
+        { id: 'w8', text: 'May your passion for teaching keep shining brightly, and may all the kindness you give return to you tenfold.', author: 'From the Heart', color: 'card-rose', icon: '💖' },
+        { id: 'w9', text: 'Thank you for always encouraging us to try our best and never give up. Wishing you strength, joy, and wonderful memories!', author: 'Your Class', color: 'card-sky', icon: '🌼' },
+        { id: 'w10', text: 'Dear Ms. Hương, thank you for every thoughtful word and every lesson that shaped who we are becoming.', author: 'Deepest Thanks', color: 'card-mint', icon: '🌿' },
+        { id: 'w11', text: 'Wishing you restful weekends, warm cups of tea, and a heart always full of calm and happiness, Ms. Hương.', author: 'Sending Smiles', color: 'card-lavender', icon: '✨' },
+        { id: 'w12', text: 'Your dedication inspires us every single day. May you always stay healthy, radiant, and proud of all the lives you touch!', author: 'With Love', color: 'card-cream', icon: '🌺' },
+        { id: 'w13', text: 'Thank you for creating a classroom where we feel safe to learn, grow, and dream big. Best wishes always, Ms. Hương!', author: 'Grateful Hearts', color: 'card-gold', icon: '⭐' },
+        { id: 'w14', text: 'May every season ahead reward your hard work with sweet moments, good health, and boundless joy.', author: 'Warm Wishes', color: 'card-rose', icon: '🌷' },
+        { id: 'w15', text: 'No words are enough to thank you for your kindness and care. Wishing you all the very best today and always, Ms. Hương!', author: 'Always Remembering', color: 'card-sky', icon: '💫' },
+        { id: 'w16', text: 'Thank you for being such a wonderful mentor and role model. May your journey ahead be as bright as the light you share with us!', author: 'Your Proud Students', color: 'card-mint', icon: '🍀' },
+        { id: 'w17', text: 'Dear Ms. Hương, thank you for believing in our potential even before we saw it ourselves. Wishing you endless peace and joy!', author: 'Sincerely Yours', color: 'card-lavender', icon: '🌸' },
+        { id: 'w18', text: 'May your days be gentle, your work be rewarding, and your life be surrounded by people who appreciate you as much as we do.', author: 'With Appreciation', color: 'card-cream', icon: '✨' }
+      ];
+
+      const activeCards = [];
+      let stageWidth = window.innerWidth;
+      let stageHeight = window.innerHeight;
+      let lastTime = performance.now();
+      let animFrameId = null;
+      let wishQueueIndex = 0;
+
+      const stageEl = document.getElementById('wishStage');
+      const detailModal = document.getElementById('detailModal');
+      const ambientCanvas = document.getElementById('ambientCanvas');
+      const ctx = ambientCanvas.getContext('2d');
+      let ambientParticles = [];
+
+      function resizeCanvas() {
+        stageWidth = window.innerWidth;
+        stageHeight = window.innerHeight;
+        ambientCanvas.width = stageWidth;
+        ambientCanvas.height = stageHeight;
+        initAmbientParticles();
+      }
+
+      function initAmbientParticles() {
+        const count = Math.min(95, Math.max(40, Math.floor((stageWidth * stageHeight) / 14000)));
+        ambientParticles = [];
+        for (let i = 0; i < count; i++) {
+          const isWarm = Math.random() < 0.35;
+          ambientParticles.push({
+            x: Math.random() * stageWidth,
+            y: Math.random() * stageHeight,
+            size: 1.1 + Math.random() * 2.5,
+            speedY: 6 + Math.random() * 14,
+            speedX: (Math.random() - 0.5) * 10,
+            phase: Math.random() * Math.PI * 2,
+            alpha: 0.25 + Math.random() * 0.65,
+            warm: isWarm
+          });
+        }
+      }
+
+      function drawAmbient(dt) {
+        ctx.clearRect(0, 0, stageWidth, stageHeight);
+        for (const p of ambientParticles) {
+          p.phase += dt * 1.35;
+          p.y += p.speedY * dt;
+          p.x += (p.speedX + Math.sin(p.phase) * 10) * dt;
+
+          if (p.y > stageHeight + 12) {
+            p.y = -12;
+            p.x = Math.random() * stageWidth;
+          }
+          if (p.x < -20) p.x = stageWidth + 20;
+          if (p.x > stageWidth + 20) p.x = -20;
+
+          const twinkle = 0.5 + 0.5 * Math.sin(p.phase * 1.7);
+          ctx.fillStyle = p.warm
+            ? `rgba(254, 240, 138, ${p.alpha * twinkle})`
+            : `rgba(255, 255, 255, ${p.alpha * twinkle})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function createWishCardElement(wish) {
+        const card = document.createElement('article');
+        card.className = `wish-card ${wish.color || 'card-gold'}`;
+        card.dataset.wishId = wish.id;
+
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between gap-2 mb-1.5';
+
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'text-base leading-none';
+        iconSpan.textContent = wish.icon || '✨';
+
+        const tagSpan = document.createElement('span');
+        tagSpan.className = 'text-[10px] uppercase tracking-wider font-semibold opacity-60';
+        tagSpan.textContent = 'To Ms. Hương';
+
+        header.appendChild(iconSpan);
+        header.appendChild(tagSpan);
+
+        const body = document.createElement('p');
+        body.className = 'wish-text mb-2.5';
+        body.textContent = wish.text;
+
+        const footer = document.createElement('div');
+        footer.className = 'flex items-center justify-end text-[11px] opacity-75 font-semibold';
+        footer.textContent = `— ${wish.author}`;
+
+        card.appendChild(header);
+        card.appendChild(body);
+        card.appendChild(footer);
+
+        card.addEventListener('click', () => {
+          openDetailModal(wish);
+        });
+
+        return card;
+      }
+
+      function getTargetCardCount() {
+        const cardWidth = stageWidth < 640 ? 205 : 260;
+        const cols = Math.max(2, Math.floor((stageWidth - 40) / (cardWidth + 20)));
+        return Math.min(18, Math.max(8, cols * 3));
+      }
+
+      function getNextWish() {
+        const w = WISHES[wishQueueIndex % WISHES.length];
+        wishQueueIndex = (wishQueueIndex + 1) % WISHES.length;
+        return w;
+      }
+
+      function spawnCard(wish, options = {}) {
+        const cardWidth = stageWidth < 640 ? 205 : 260;
+        const margin = 20;
+        const usableWidth = Math.max(40, stageWidth - cardWidth - margin * 2);
+
+        const startX = typeof options.x === 'number'
+          ? Math.max(margin, Math.min(stageWidth - cardWidth - margin, options.x))
+          : margin + Math.random() * usableWidth;
+
+        const startY = typeof options.y === 'number'
+          ? options.y
+          : -200 - Math.random() * 140;
+
+        const depth = 0.86 + Math.random() * 0.18;
+        const baseSpeed = (30 + Math.random() * 26) * depth;
+        const swayAmp = 20 + Math.random() * 34;
+        const swayFreq = 0.5 + Math.random() * 0.6;
+        const swayPhase = Math.random() * Math.PI * 2;
+        const rotAmp = 3.5 + Math.random() * 6;
+
+        const el = createWishCardElement(wish);
+        el.style.zIndex = String(Math.round(depth * 20));
+        stageEl.appendChild(el);
+
+        const item = {
+          el,
+          anchorX: startX,
+          y: startY,
+          depth,
+          baseSpeed,
+          swayAmp,
+          swayFreq,
+          swayPhase,
+          rotAmp,
+          hovered: false,
+          age: 0
+        };
+
+        el.addEventListener('mouseenter', () => { item.hovered = true; });
+        el.addEventListener('mouseleave', () => { item.hovered = false; });
+
+        activeCards.push(item);
+        return item;
+      }
+
+      function initFallingStage() {
+        stageEl.innerHTML = '';
+        activeCards.length = 0;
+
+        const cardWidth = stageWidth < 640 ? 205 : 260;
+        const cols = Math.max(2, Math.floor((stageWidth - 40) / (cardWidth + 20)));
+        const targetCount = Math.min(18, Math.max(8, cols * 3));
+        const laneWidth = (stageWidth - 40) / cols;
+
+        for (let i = 0; i < targetCount; i++) {
+          const wish = getNextWish();
+          const col = i % cols;
+          const x = 20 + col * laneWidth + (Math.random() * Math.max(0, laneWidth - cardWidth));
+          const y = -110 + (i / targetCount) * (stageHeight + 90) + (Math.random() - 0.5) * 70;
+          spawnCard(wish, { x, y });
+        }
+      }
+
+      function recycleCard(item) {
+        const nextWish = getNextWish();
+        const cardWidth = stageWidth < 640 ? 205 : 260;
+        const margin = 20;
+        const usableWidth = Math.max(40, stageWidth - cardWidth - margin * 2);
+
+        const newEl = createWishCardElement(nextWish);
+        const depth = 0.86 + Math.random() * 0.18;
+        newEl.style.zIndex = String(Math.round(depth * 20));
+
+        newEl.addEventListener('mouseenter', () => { item.hovered = true; });
+        newEl.addEventListener('mouseleave', () => { item.hovered = false; });
+
+        item.el.replaceWith(newEl);
+        item.el = newEl;
+        item.anchorX = margin + Math.random() * usableWidth;
+        item.y = -210 - Math.random() * 140;
+        item.depth = depth;
+        item.baseSpeed = (30 + Math.random() * 26) * depth;
+        item.swayAmp = 20 + Math.random() * 34;
+        item.swayFreq = 0.5 + Math.random() * 0.6;
+        item.swayPhase = Math.random() * Math.PI * 2;
+        item.rotAmp = 3.5 + Math.random() * 6;
+        item.hovered = false;
+      }
+
+      function animate(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        drawAmbient(dt);
+
+        const targetCount = getTargetCardCount();
+
+        for (let i = activeCards.length - 1; i >= 0; i--) {
+          const item = activeCards[i];
+          if (!item.hovered) {
+            item.age += dt;
+            item.y += item.baseSpeed * dt;
+          }
+
+          const swayX = Math.sin(item.age * item.swayFreq + item.swayPhase) * item.swayAmp;
+          const rot = Math.cos(item.age * item.swayFreq + item.swayPhase) * item.rotAmp;
+          const x = item.anchorX + swayX;
+          const scale = item.hovered ? item.depth * 1.07 : item.depth;
+
+          let opacity = 0.96;
+          if (item.y < -60) {
+            opacity = Math.max(0, (item.y + 180) / 120);
+          } else if (item.y > stageHeight - 90) {
+            opacity = Math.max(0, (stageHeight + 60 - item.y) / 150);
+          }
+
+          item.el.style.transform = `translate3d(${x.toFixed(1)}px, ${item.y.toFixed(1)}px, 0) rotate(${item.hovered ? 0 : rot.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+          item.el.style.opacity = opacity.toFixed(3);
+
+          if (item.y > stageHeight + 80) {
+            if (activeCards.length > targetCount) {
+              item.el.remove();
+              activeCards.splice(i, 1);
+            } else {
+              recycleCard(item);
+            }
+          }
+        }
+
+        animFrameId = requestAnimationFrame(animate);
+      }
+
+      function openDetailModal(wish) {
+        const surface = document.getElementById('detailCardSurface');
+        surface.className = `modal-panel w-full max-w-md rounded-3xl p-7 shadow-2xl border border-white/50 relative ${wish.color || 'card-gold'}`;
+        document.getElementById('detailIcon').textContent = wish.icon || '✨';
+        document.getElementById('detailText').textContent = wish.text;
+        document.getElementById('detailAuthor').textContent = `— ${wish.author}`;
+        detailModal.classList.add('open');
+      }
+
+      function closeDetailModal() {
+        detailModal.classList.remove('open');
+      }
+
+      document.getElementById('closeDetailBtn').addEventListener('click', closeDetailModal);
+      detailModal.addEventListener('click', (e) => {
+        if (e.target === detailModal) closeDetailModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeDet
