@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tạo trang lời chúc</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Lora:wght@600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:'Be Vietnam Pro',system-ui,sans-serif;color:#2f1c3f;background:linear-gradient(#2a1d48,#7d3659 55%,#e8a27a) fixed}
+main{max-width:620px;margin:auto;padding:0 14px}
+.hero{text-align:center;color:#fff7ed;padding:36px 8px 20px}
+h1{margin:0;font:600 clamp(28px,8vw,40px) Lora,Georgia,serif;color:#fde9c0}
+.hero p{margin:8px 0 0;opacity:.9}
+.panel{background:#fffaf5;border-radius:20px;padding:20px;margin-bottom:16px;box-shadow:0 16px 40px #1b0c2a40}
+h2,h3{margin:0;font:600 20px Lora,Georgia,serif}
+.hint{font-size:13px;color:#76607f;margin:6px 0 12px}
+label{display:block;margin-top:14px;font-size:13px;font-weight:600}
+input,textarea,select{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #e4cfd3;border-radius:12px;font:400 16px 'Be Vietnam Pro',system-ui,sans-serif;background:#fff;color:#2f1c3f}
+textarea{resize:vertical}
+:focus-visible{outline:3px solid #d9668a;outline-offset:1px}
+button{border:1px solid #e4b5bd;border-radius:12px;padding:11px 16px;margin-top:10px;font:600 14px 'Be Vietnam Pro',system-ui,sans-serif;background:#fff;color:#7d2f55;cursor:pointer}
+button:disabled{opacity:.45}
+.item{background:#fbeee9;border-radius:14px;padding:10px;margin-bottom:10px}
+.item textarea{margin-top:0}
+.item button{font-size:12px;padding:7px 12px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding-bottom:28px}
+.bar button{margin:0;flex:1;padding:14px}
+#make{background:linear-gradient(90deg,#fde68a,#fda4af);border:0;color:#3b0a2e}
+#msg{width:100%;margin:0;padding:8px;border-radius:12px;text-align:center;font-size:13px;background:#241536;color:#fde9c0}
+#msg:empty{display:none}
+dialog{width:min(520px,92vw);max-height:80vh;border:0;border-radius:20px;padding:20px;background:#fffaf5;color:#2f1c3f;line-height:1.55}
+dialog::backdrop{background:#160c24b3}
+.seg{display:flex;gap:8px}
+.seg button{flex:1}
+.seg button[aria-pressed=true]{background:#7d2f55;color:#fff;border-color:#7d2f55}
+[hidden]{display:none!important}
+</style></head><body>
+<main>
+<header class="hero"><h1>Tạo trang lời chúc</h1><p>Chọn mẫu, viết vài lời, rồi gửi link cho người thương mến.</p></header>
+<section class="panel"><h2>Thông tin trang</h2>
+<input type="hidden" id="mode" value="sample">
+<p class="hint">Bạn muốn lấy lời chúc từ đâu?</p>
+<div class="seg"><button id="useSample">Dùng mẫu</button><button id="useOwn">Tự viết</button></div>
+<label>Bộ mẫu / ngôn ngữ<select id="lang"><option value="en">Tiếng Anh (18 lời chúc)</option><option value="vi">Tiếng Việt (50 lời chúc)</option></select></label>
+<button id="peek">Xem mẫu</button>
+<dialog id="sample">
+<b id="sampleTitle"></b><ol id="sampleList" style="padding-left:28px;line-height:1.5"></ol>
+<button id="sampleClose">Đóng</button>
+</dialog>
+<label>Chúc cho ai<input id="name" value="Ms. Phương" maxlength="60"></label>
+<label>Tiêu đề<input id="title" value="Wishes for Ms. Phương" maxlength="80"></label>
+<label>Dòng nhỏ phía trên<input id="kicker" value="🌸 With Deepest Gratitude 🌸" maxlength="80"></label>
+<label>Dòng mô tả<input id="sub" value="Thank you for inspiring us every day with grace, warmth, and wisdom" maxlength="160"></label>
+</section>
+<section class="panel" id="ownPanel"><h3 id="count"></h3>
+<div id="list"></div>
+<p class="hint">Viết ít nhất 2 lời chúc.</p>
+<p id="warn" class="hint" role="alert" style="color:#b3123f;font-weight:600"></p>
+<button id="add">+ Thêm lời chúc</button>
+<label>Dán nhiều lời một lúc (mỗi dòng: lời chúc | người gửi)<textarea id="bulk" rows="4"></textarea></label>
+<button id="addBulk">Thêm các dòng này</button>
+</section>
+<div class="bar"><button id="make">✨ Tạo trang</button><button id="copy">Sao chép link web</button><button id="qr" style="flex-basis:100%">Tạo QR Code</button><p id="msg" role="alert"></p></div>
+</main>
+<script type="text/plain" id="tpl"><!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>__TITLE__</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></scr_ipt>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;user-select:none;background:linear-gradient(180deg,#1b1636 0%,#3b204d 30%,#7d3659 62%,#c46564 85%,#e8a27a 100%);color:#fff7ed}
+#sky{position:fixed;inset:0;pointer-events:none;z-index:1}
+.head{position:fixed;top:22px;left:50%;transform:translateX(-50%);z-index:30;pointer-events:none;text-align:center;width:max-content;max-width:calc(100vw - 32px);padding:12px 32px 14px;border-radius:999px;background:rgba(34,16,44,.56);backdrop-filter:blur(14px);border:1px solid rgba(253,186,166,.36);box-shadow:0 12px 36px rgba(20,8,30,.38),0 0 28px rgba(251,146,130,.14)}
+.title{font-family:Georgia,serif;letter-spacing:.02em;background:linear-gradient(90deg,#fde68a,#fff1f2 48%,#fda4af);-webkit-background-clip:text;background-clip:text;color:transparent}
+#stage{position:fixed;inset:0;overflow:hidden;z-index:10}
+.card{position:absolute;top:0;left:0;width:260px;padding:15px 18px 14px;border-radius:16px;cursor:pointer;backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.48);box-shadow:0 12px 30px rgba(32,10,38,.26),inset 0 1px 0 rgba(255,255,255,.58)}
+.card::before{content:'';position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:30px;height:10px;border-radius:999px;background:rgba(255,245,240,.7)}
+.card:hover{z-index:40!important;filter:brightness(1.04);box-shadow:0 20px 44px rgba(32,10,38,.42),0 0 0 2px #fff1f2}
+@media(max-width:640px){.card{width:205px;padding:12px 14px 11px}.head{top:14px;padding:9px 20px 10px}}
+.c0{background:linear-gradient(145deg,#ffedd5f2,#fed7aae6);color:#5c220a}.c1{background:linear-gradient(145deg,#ffe4ecf2,#fbcfe8e6);color:#5b1234}.c2{background:linear-gradient(145deg,#fef9e7f5,#fdecbde8);color:#4a2508}.c3{background:linear-gradient(145deg,#dcf7eef0,#b6eadae3);color:#0d463c}.c4{background:linear-gradient(145deg,#ffece6f2,#fecdc2e6);color:#63171b}.c5{background:linear-gradient(145deg,#f3e8fff2,#e2cefde6);color:#3b1261}
+</style></head><body>
+<canvas id="sky"></canvas>
+<header class="head">
+<p class="text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-rose-200/95 font-semibold">__KICKER__</p>
+<h1 class="title text-xl sm:text-3xl font-bold leading-tight break-words">__TITLE__</h1>
+<p class="text-[11px] sm:text-xs text-orange-100/85 mt-0.5">__SUB__</p>
+</header>
+<main id="stage"></main>
+<div id="modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#160c24]/70 backdrop-blur-sm">
+<div id="box"><button id="x" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/10 font-bold">✕</button>
+<div id="mi" class="text-3xl mb-3"></div><p id="mt" class="text-base sm:text-lg font-medium leading-relaxed mb-5 whitespace-pre-wrap break-words"></p>
+<div class="pt-3 border-t border-black/10 flex justify-between"><b id="ma" class="text-sm"></b><span class="text-xs opacity-70">__FOR__ __NAME__</span></div></div></div>
+<script>
+const WISHES=__WISHES__,NAME='__NAME__';
+const $=i=>document.getElementById(i),cv=$('sky'),g=cv.getContext('2d'),R=(a,b)=>a+Math.random()*(b-a);
+let W,H,q=0,last=0,cards=[],petals=[],flies=[];
+function el(tag,cls,text){const e=document.createElement(tag);e.className=cls;e.textContent=text||'';return e}
+function fillCard(c){
+  const n=q++%WISHES.length,w=WISHES[n],col='c'+n%6,e=el('article','card '+col);
+  const top=el('div','flex justify-between mb-1.5');top.append(el('span','',w.icon),el('span','text-[10px] uppercase tracking-wider font-semibold opacity-60','__TO__ '+NAME));
+  e.append(top,el('p','text-sm font-medium leading-relaxed mb-2.5 break-words',w.text),el('div','text-right text-[11px] font-semibold opacity-75',w.author?'— '+w.author:''));
+  e.onpointerenter=()=>c.stop=true;e.onpointerleave=()=>c.stop=false;
+  e.onclick=()=>{$('box').className='relative w-full max-w-md max-h-[85vh] overflow-auto rounded-3xl p-7 shadow-2xl border border-white/50 '+col;$('mi').textContent=w.icon;$('mt').textContent=w.text;$('ma').textContent=w.author?'— '+w.author:'';$('modal').classList.replace('hidden','flex')};
+  c.el?c.el.replaceWith(e):$('stage').append(e);
+  const d=R(.86,1.04);e.style.zIndex=Math.round(d*20);
+  Object.assign(c,{el:e,d,v:R(30,56)*d,a:R(20,54),f:R(.5,1.1),p:R(0,6.3),r:R(3.5,9.5),stop:false,x:R(20,Math.max(40,W-(W<640?225:280)))});
+}
+function init(){
+  W=cv.width=innerWidth;H=cv.height=innerHeight;q=0;cards=[];$('stage').textContent='';
+  const cw=W<640?205:260,cols=Math.max(2,Math.floor((W-40)/(cw+20))),n=Math.min(18,Math.max(8,cols*3)),lane=(W-40)/cols;
+  for(let i=0;i<n;i++){const c={t:0};fillCard(c);c.x=20+i%cols*lane+R(0,Math.max(0,lane-cw));c.y=-110+i/n*(H+90);cards.push(c)}
+  petals=Array.from({length:45},()=>({x:R(0,W),y:R(0,H),s:R(3.5,8.7),v:R(14,34),p:R(0,6.3),o:R(.35,.85)}));
+  flies=Array.from({length:30},()=>({x:R(0,W),y:R(H*.28,H),s:R(1.2,3.4),v:R(5,15),p:R(0,6.3)}));
+}
+function dot(x,y,rx,ry,a,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,a,0,7);g.fill()}
+function scene(dt){
+  g.clearRect(0,0,W,H);
+  const s=g.createRadialGradient(W/2,H*.78,8,W/2,H*.78,Math.max(W,H)*.36);
+  s.addColorStop(0,'rgba(255,232,185,.55)');s.addColorStop(.28,'rgba(251,168,134,.3)');s.addColorStop(.62,'rgba(196,98,122,.12)');s.addColorStop(1,'rgba(27,22,54,0)');
+  g.fillStyle=s;g.fillRect(0,0,W,H);dot(W/2,H*.78,Math.min(W,H)*.08,Math.min(W,H)*.08,0,'rgba(255,240,205,.45)');
+  [[.78,.055,2.1,.4,'rgba(72,31,66,.48)'],[.85,.045,2.6,1.8,'rgba(46,20,52,.68)'],[.92,.028,1.9,2,'rgba(26,12,36,.88)']].forEach(([b,a,f,p,c])=>{
+    g.beginPath();g.moveTo(0,H);for(let x=0;x<=W+40;x+=40)g.lineTo(x,H*(b-a*Math.sin(x/W*Math.PI*f+p)));g.lineTo(W,H);g.fillStyle=c;g.fill()});
+  for(const f of flies){f.p+=dt*1.6;f.y-=f.v*dt;f.x+=Math.sin(f.p)*10*dt;if(f.y<H*.12)f.y=H+12;dot(f.x,f.y,f.s,f.s,0,`rgba(254,240,180,${.45+.4*Math.sin(f.p*1.8)})`)}
+  for(const p of petals){p.p+=dt;p.y+=p.v*dt;p.x+=Math.sin(p.p)*16*dt;if(p.y>H+16){p.y=-16;p.x=R(0,W)}dot(p.x,p.y,p.s,p.s*.58,p.p,`rgba(255,215,218,${p.o})`)}
+}
+function tick(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;scene(dt);
+  for(const c of cards){
+    if(!c.stop){c.t+=dt;c.y+=c.v*dt}
+    if(c.y>H+80){fillCard(c);c.y=R(-350,-210)}
+    const a=c.t*c.f+c.p;
+    c.el.style.transform=`translate3d(${c.x+Math.sin(a)*c.a}px,${c.y}px,0) rotate(${c.stop?0:Math.cos(a)*c.r}deg) scale(${c.stop?c.d*1.07:c.d})`;
+    c.el.style.opacity=c.y<-60?Math.max(0,(c.y+180)/120):c.y>H-90?Math.max(0,(H+60-c.y)/150):.96;
+  }
+  requestAnimationFrame(tick);
+}
+const close=()=>$('modal').classList.replace('flex','hidden');
+$('x').onclick=close;$('modal').onclick=e=>{if(e.target===$('modal'))close()};onkeydown=e=>{if(e.key==='Escape')close()};
+onresize=()=>{if(innerWidth!==W)init();else H=cv.height=innerHeight};
+init();requestAnimationFrame(tick);
+</scr_ipt></body></html>
+</script>
+<script>
+const $=id=>document.getElementById(id),MAX=100,IDS=['name','title','kicker','sub','lang','mode'];
+const COLORS=['peach','blossom','champagne','sage','coral','lilac'],ICONS=['🌸','🌺','☀️','🌿','🦋','🌷','✨','💖','🌼','🍃','🌅','💐'];
+let wishes=[['','']],result='';
+let store=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const load=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const keep=()=>store('wb:data',JSON.stringify({wishes,f:IDS.map(i=>$(i).value)}));
+function count(){$('count').textContent=`Lời chúc: ${wishes.length}/${MAX}`;$('add').disabled=$('addBulk').disabled=wishes.length>=MAX}
+function render(){
+  $('list').replaceChildren(...wishes.map((w,i)=>{
+    const d=document.createElement('div'),t=document.createElement('textarea'),a=document.createElement('input'),x=document.createElement('button');
+    d.className='item';t.rows=3;t.maxLength=300;t.placeholder='Lời chúc '+(i+1);a.placeholder='Người gửi';
+    t.value=w[0];a.value=w[1];t.oninput=()=>{w[0]=t.value;keep()};a.oninput=()=>{w[1]=a.value;keep()};
+    x.textContent='Xóa';x.onclick=()=>{wishes.splice(i,1);keep();render()};
+    d.append(t,a,x);return d;
+  }));
+  count();
+}
+$('add').onclick=()=>{wishes.push(['','']);keep();render();$('list').lastChild.firstChild.focus()};
+$('addBulk').onclick=()=>{
+  const rows=$('bulk').value.split('\n').map(l=>{const[t,a='']=l.split('|');return[t.trim(),a.trim()]}).filter(r=>r[0]);
+  wishes=wishes.filter(w=>w[0].trim());
+  const room=MAX-wishes.length;wishes.push(...rows.slice(0,room));
+  if(!wishes.length)wishes=[['','']];
+  $('msg').textContent=rows.length>room?`Chỉ thêm được ${room} lời.`:'';
+  $('bulk').value='';keep();render();
+};
+const DEFAULTS=`Dear {n}, thank you for filling every class with warmth, patience, and quiet encouragement. Wishing you radiant health and joyful days ahead!|With Gratitude|🌸
+Your passion for teaching turns ordinary lessons into lasting memories. May your life bloom with peace, laughter, and fulfillment, {n}!|Your Grateful Student|🌺
+Thank you for always listening with kindness and guiding us with wisdom. Wishing you endless happiness and bright horizons ahead!|Always Thankful|☀️
+{n}, your gentle energy makes every room feel welcoming. May every morning greet you with calm skies and sweet reasons to smile.|Warmest Wishes|🌿
+We are truly fortunate to learn from a teacher who cares so deeply. Thank you for believing in every single one of us, {n}!|Your Students|🦋
+Wishing you peaceful evenings, inspiring journeys, and dreams unfolding gracefully one by one, dear {n}.|With Respect|🌷
+You teach us far more than what is written in textbooks—you show us how to be thoughtful, brave, and kind. Thank you, {n}!|Forever Grateful|✨
+May all the care, patience, and light you share with your students come back to bless you in abundance every single day.|From the Heart|💖
+Thank you for lifting our spirits whenever challenges felt heavy. Wishing you strength, serenity, and countless cherished moments!|Your Class|🌼
+Dear {n}, every encouraging word from you has left a lasting mark on our hearts. Wishing you a year of beauty and success.|Deepest Thanks|🍃
+Wishing you slow, restful weekends, warm cups of tea at sunset, and a heart overflowing with quiet joy, {n}.|Sending Smiles|🌅
+Your dedication and grace inspire us to become better versions of ourselves. May you always stay vibrant, healthy, and proud!|With Love|💐
+Thank you for building a classroom where curiosity is celebrated and every voice matters. Best wishes always, {n}!|Grateful Hearts|🌟
+May every season ahead reward your hard work with gentle breezes, good health, and moments that make your heart sing.|Warm Wishes|🌸
+Words can hardly capture how grateful we are for your kindness and guidance. Wishing you all the very best today and always, {n}!|Always Remembering|💫
+Thank you for being an unforgettable mentor and shining example. May your path forward be as luminous as the guidance you give us!|Your Proud Students|🍀
+Dear {n}, thank you for seeing the best in us and helping our confidence grow. Wishing you boundless peace and happiness!|Sincerely Yours|🪷
+May your days be soft and sunlit, your work deeply rewarding, and your life surrounded by people who treasure you as much as we do.|With Appreciation|✨`.split('\n').map(l=>l.split('|'));
+const VI=`Chúc {n} luôn mạnh khỏe, xinh đẹp và giữ mãi ngọn lửa nhiệt huyết với nghề.
+Kính chúc {n} mỗi ngày đến lớp đều là một ngày vui và ngập tràn năng lượng tích cực.
+Chúc {n} sức khỏe dồi dào, công việc hanh thông và gia đình luôn hạnh phúc.
+Cảm ơn {n} vì tất cả những bài học quý giá. Chúc cô luôn rạng rỡ và bình an!
+Kính chúc {n} vạn sự như ý, luôn trẻ trung, yêu đời và gặt hái nhiều thành công.
+Chúc {n} luôn vững tay chèo để đưa thêm nhiều thế hệ học trò cập bến tri thức.
+Chúc {n} có thật nhiều niềm vui, nhận được nhiều hoa tươi và những lời chúc đẹp nhất.
+Cảm ơn {n} đã luôn kiên nhẫn và bao dung. Chúc cô luôn khỏe mạnh và thật hạnh phúc!
+Chúc {n} mọi điều tốt đẹp nhất, luôn bình an bên gia đình và những lứa học trò thân yêu.
+Kính chúc {n} luôn giữ được nụ cười hiền hậu và tình yêu sâu sắc với bục giảng.
+Cảm ơn {n} vì đã không chỉ dạy kiến thức mà còn dạy chúng em cách làm người. Chúc cô luôn bình an!
+Thật may mắn vì trong quãng đời học sinh, em đã được làm học trò của {n}. Chúc cô luôn khỏe mạnh và hạnh phúc.
+Dù sau này có đi đâu, làm gì, em vẫn sẽ luôn nhớ những lời dạy bảo ân cần của {n}.
+{N} chính là người đã truyền cảm hứng để em tự tin hơn mỗi ngày. Chúc cô mãi rạng rỡ và yêu đời.
+Cảm ơn {n} vì những lúc nghiêm khắc uốn nắn và cả những khi dịu dàng lắng nghe chúng em.
+Chúc {n} có những giây phút thật thảnh thơi, ấm áp bên gia đình sau những giờ lên lớp vất vả.
+Thời gian có thể trôi qua, nhưng lòng biết ơn của em dành cho {n} sẽ không bao giờ phai nhạt.
+Cảm ơn {n} đã luôn bao dung với những lần nghịch ngợm, ngây ngô của tập thể lớp mình.
+Có những bài học không nằm trong sách vở mà đến từ chính trái tim của {n}. Chúc cô luôn gặp nhiều điều tốt lành.
+Chúc {n} luôn được yêu thương, trân trọng và mãi là điểm tựa tinh thần cho bao thế hệ học sinh.
+Nhân dịp đặc biệt này, em xin gửi đến {n} lời tri ân sâu sắc nhất. Kính chúc cô luôn dồi dào sức khỏe và thành công.
+Kính chúc {n} luôn giữ vững tâm huyết, trí tuệ và sức khỏe để tiếp tục sự nghiệp "trăm năm trồng người".
+Xin gửi lời cảm ơn chân thành nhất đến {n} vì những cống hiến thầm lặng cho sự nghiệp giáo dục.
+Sự tận tâm và đạo đức nghề nghiệp của {n} là tấm gương sáng để chúng em noi theo. Kính chúc cô luôn bình an!
+Kính chúc {n} và gia đình luôn an khang, thịnh vượng, vạn sự hanh thông.
+Xin kính chúc {n} một ngày lễ thật trang trọng, ấm áp và đong đầy tình cảm từ đồng nghiệp cũng như học trò.
+Cảm ơn {n} đã không ngừng truyền đạt tri thức và bồi đắp nhân cách cho chúng em. Chúc cô hạnh phúc viên mãn.
+Kính chúc {n} luôn tràn đầy sức khỏe, niềm tin và nhiệt huyết để tiếp tục tỏa sáng trên bục giảng.
+Với tất cả lòng biết ơn, em kính chúc {n} luôn gặp nhiều may mắn, thuận lợi trong công tác và bình an trong cuộc sống.
+Kính chúc {n} luôn xứng đáng với niềm tin yêu và sự kính trọng của bao thế hệ học trò.
+Chúc {n} mãi trẻ trung, xinh tươi và không bao giờ phải "đau đầu" vì tụi em nữa ạ!
+Mong rằng mỗi ngày của {n} đều ngập tràn tiếng cười, ít áp lực bài vở và thật nhiều niềm vui bất ngờ.
+Chúc {n} luôn rạng rỡ, vui vẻ và mãi là cô giáo "quốc dân" trong lòng lớp mình nhé!
+Chúc {n} có một giọng nói luôn trong trẻo, một sức khỏe dẻo dai để "cân" hết mọi tiết học cùng tụi em.
+Cảm ơn {n} vì luôn là người mẹ thứ hai siêu tâm lý và dễ thương của cả lớp. Chúc cô mãi tươi trẻ!
+Chúc {n} lúc nào cũng tươi như hoa, lương thưởng đầy túi và học sinh ngoan ngoãn hết phần thiên hạ!
+Mong {n} luôn giữ mãi nét thanh xuân, cười thật nhiều và ít phải nhắc nhở lớp mình hơn nhé!
+Chúc {n} mỗi sáng thức dậy đều thấy yêu đời, mỗi tiết dạy đều đầy ắp tiếng cười.
+Cảm ơn {n} đã luôn "chịu đựng" sự lầy lội của tụi em. Chúc cô luôn vui khỏe và thật nhiều năng lượng!
+Chúc {n} mãi xinh đẹp, dịu dàng và luôn là "idol" số 1 trong lòng các thế hệ học trò.
+Chúc {n} luôn rạng rỡ, tươi thắm như đóa hoa mai vàng khoe sắc mỗi độ xuân về.
+Mong rằng cuộc sống của {n} luôn tràn đầy may mắn, bình an và tỏa hương thơm ngát như chính tên gọi của cô.
+Như hoa mai kiên cường nở rộ giữa nắng gió, chúc {n} luôn bản lĩnh, vững vàng và thành công trên con đường trồng người.
+Chúc {n} lúc nào cũng giữ được nét thanh tao, dịu dàng và mang lại mùa xuân tri thức cho bao thế hệ học trò.
+Hoa mai báo hiệu mùa xuân, còn {n} mang đến niềm vui cho lớp học. Chúc cô luôn tươi trẻ và hạnh phúc!
+Chúc {n} mỗi ngày đều là một "ngày mai" tươi sáng, rực rỡ và ngập tràn hy vọng.
+Kính chúc {n} luôn tỏa sáng rực rỡ như sắc vàng của hoa mai, gặt hái thật nhiều tài lộc và niềm vui.
+Mong rằng nụ cười của {n} sẽ mãi nở rộ như cánh mai ngày Tết, mang lại sự ấm áp cho tất cả mọi người.
+Chúc {n} sức khỏe dẻo dai, tinh thần phơi phới và luôn giữ mãi vẻ đẹp thanh lịch như tên gọi của mình.
+Cảm ơn {n} – đóa hoa đẹp nhất trên bục giảng của chúng em. Chúc cô luôn bình an, hạnh phúc và mãi rạng ngời!`.split('\n');
+const HEAD={en:['Ms. Phương','Wishes for Ms. Phương','🌸 With Deepest Gratitude 🌸','Thank you for inspiring us every day with grace, warmth, and wisdom'],
+vi:['cô Mai','Lời chúc gửi cô Mai','🌸 Với lòng biết ơn sâu sắc 🌸','Cảm ơn cô đã luôn truyền cảm hứng cho chúng em']};
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function build(){
+  const list=$('mode').value==='sample'?[]:wishes.filter(w=>w[0].trim()).slice(0,MAX);
+  $('msg').textContent='';
+  const name=($('name').value.trim()||'bạn').replace(/'/g,'’').replace(/"/g,'”').replace(/[<>\\`$&]/g,'');
+  const data=list.length?list.map(([text,author],i)=>({text,author,icon:ICONS[i%12]})):$('lang').value==='vi'?VI.map((t,i)=>({text:t.split('{n}').join(name).split('{N}').join(name.charAt(0).toUpperCase()+name.slice(1)),author:'',icon:ICONS[i%12]})):DEFAULTS.map(([text,author,icon])=>({text:text.split('{n}').join(name),author,icon}));
+  const json=JSON.stringify(data).replace(/</g,'\\u003c');
+  const title=esc($('title').value.split(HEAD[$('lang').value==='vi'?'vi':'en'][0]).join(name));
+  const map={TITLE:title,KICKER:esc($('kicker').value),SUB:esc($('sub').value),NAME:name,WISHES:json,TO:$('lang').value==='vi'?'Gửi':'To',FOR:$('lang').value==='vi'?'Tặng':'For'};
+  result=$('tpl').textContent.replace(/<\/scr_ipt>/g,'</scr'+'ipt>').replace(/__(TITLE|KICKER|SUB|NAME|WISHES|TO|FOR)__/g,(m,k)=>map[k]);
+  keep();
+}
+function webLink(){
+  keep();
+  const bytes=new TextEncoder().encode(JSON.stringify({wishes:$('mode').value==='sample'?[]:wishes.filter(w=>w[0].trim()),f:IDS.map(i=>$(i).value)}));
+  return location.href.split('#')[0]+'#w='+btoa(Array.from(bytes,b=>String.fromCharCode(b)).join(''));
+}
+function enough(){
+  if($('mode').value==='sample'||wishes.filter(w=>w[0].trim()).length>=2){$('warn').textContent='';return true}
+  const text='Hãy viết ít nhất 2 lời chúc nhé.';
+  $('warn').textContent=text;
+  while(wishes.length<2)wishes.push(['','']);
+  render();
+  const empty=[...$('list').querySelectorAll('textarea')].find(t=>!t.value.trim());
+  if(empty){empty.focus();empty.scrollIntoView({block:'center'})}
+  return false;
+}
+$('make').onclick=()=>{
+  if(!enough())return;
+  const url=webLink();
+  if(!window.open(url,'_blank')){location.href=url;location.reload()}
+};
+$('qr').onclick=()=>{
+  if(!enough())return;
+  if(navigator.clipboard)navigator.clipboard.writeText(webLink()).catch(()=>{});
+  window.open('https://hhd-z.github.io/CreateQRCode/','_blank','noopener');
+};
+$('copy').onclick=async()=>{
+  if(!enough())return;
+  const url=webLink();
+  try{await navigator.clipboard.writeText(url);$('msg').textContent='Đã sao chép link.'}
+  catch(e){$('msg').textContent='Không sao chép được. Bấm "Tạo trang" rồi chép link trên thanh địa chỉ.'}
+};
+try{const s=JSON.parse(load('wb:data'));if(s){wishes=s.wishes;IDS.forEach((i,n)=>$(i).value=s.f[n])}}catch(e){}
+if($('lang').value!=='vi')$('lang').value='en';
+for(const i of IDS)$(i).oninput=keep;
+$('peek').onclick=()=>{
+  const vi=$('lang').value==='vi',name=$('name').value.trim()||HEAD[vi?'vi':'en'][0];
+  const texts=vi?VI:DEFAULTS.map(d=>d[0]);
+  $('sampleTitle').textContent=`Mẫu ${vi?'tiếng Việt':'tiếng Anh'}: ${texts.length} lời chúc`;
+  $('sampleList').replaceChildren(...texts.map(t=>{
+    const li=document.createElement('li');
+    li.textContent=t.split('{n}').join(name).split('{N}').join(name.charAt(0).toUpperCase()+name.slice(1));
+    return li;
+  }));
+  $('sample').showModal();$('sample').scrollTop=0;
+};
+function showMode(){
+  const sample=$('mode').value==='sample';
+  $('useSample').setAttribute('aria-pressed',sample);$('useOwn').setAttribute('aria-pressed',!sample);
+  $('ownPanel').hidden=sample;$('peek').hidden=!sample;
+}
+$('useSample').onclick=()=>{$('mode').value='sample';keep();showMode()};
+$('useOwn').onclick=()=>{$('mode').value='own';keep();showMode()};
+if($('mode').value!=='sample')$('mode').value='own';
+showMode();
+$('sampleClose').onclick=()=>$('sample').close();
+$('sample').onclick=e=>{if(e.target===$('sample'))$('sample').close()};
+$('lang').onchange=()=>{
+  const to=$('lang').value,from=to==='vi'?'en':'vi';
+  IDS.slice(0,4).forEach((i,n)=>{if($(i).value===HEAD[from][n])$(i).value=HEAD[to][n]});
+  keep();
+};
+render();
+if(location.hash.startsWith('#w=')){
+  store=()=>{};
+  try{
+    const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(3)),c=>c.charCodeAt(0))));
+    wishes=d.wishes;IDS.forEach((i,n)=>$(i).value=d.f[n]);build();
+    const f=document.createElement('iframe');
+    f.sandbox='allow-scripts';f.srcdoc=result;f.title=document.title=$('title').value;
+    f.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0';
+    document.body.replaceChildren(f);
+  }catch(e){$('msg').textContent='Link bị thiếu hoặc bị cắt, không mở được trang lời chúc.'}
+}
+onhashchange=()=>location.reload();
+</script></body></html>
